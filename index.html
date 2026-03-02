@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Advanced Car Game</title>
+  <style>
+    body {
+      margin: 0;
+      background: #111;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      font-family: Arial, sans-serif;
+    }
+
+    .gameArea {
+      width: 320px;
+      height: 550px;
+      background: #333;
+      position: relative;
+      overflow: hidden;
+      border: 5px solid white;
+    }
+
+    /* Road Lines */
+    .line {
+      width: 10px;
+      height: 100px;
+      background: white;
+      position: absolute;
+      left: 155px;
+    }
+
+    .car {
+      width: 60px;
+      height: 110px;
+      position: absolute;
+      bottom: 20px;
+    }
+
+    .body {
+      width: 100%;
+      height: 70%;
+      background: red;
+      border-radius: 10px;
+      position: relative;
+    }
+
+    .window {
+      width: 60%;
+      height: 40%;
+      background: lightblue;
+      position: absolute;
+      top: 10px;
+      left: 20%;
+      border-radius: 5px;
+    }
+
+    .wheel {
+      width: 15px;
+      height: 30px;
+      background: black;
+      position: absolute;
+      bottom: 0;
+      border-radius: 5px;
+    }
+
+    .wheel.left { left: -10px; }
+    .wheel.right { right: -10px; }
+
+    .enemy {
+      width: 60px;
+      height: 110px;
+      position: absolute;
+      top: -120px;
+    }
+
+    .enemy .body { background: yellow; }
+
+    .score {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      color: white;
+      font-size: 18px;
+    }
+
+    .gameOver {
+      position: absolute;
+      top: 250px;
+      width: 100%;
+      text-align: center;
+      color: white;
+      font-size: 24px;
+      display: none;
+    }
+
+    button {
+      margin-top: 10px;
+      padding: 8px 15px;
+      border: none;
+      background: red;
+      color: white;
+      cursor: pointer;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="gameArea" id="gameArea">
+  <div class="score" id="score">Score: 0</div>
+
+  <div class="car" id="playerCar">
+    <div class="body">
+      <div class="window"></div>
+      <div class="wheel left"></div>
+      <div class="wheel right"></div>
+    </div>
+  </div>
+
+  <div class="gameOver" id="gameOver">
+    Game Over <br>
+    <button onclick="restartGame()">Restart</button>
+  </div>
+</div>
+
+<script>
+  const gameArea = document.getElementById("gameArea");
+  const playerCar = document.getElementById("playerCar");
+  const scoreDisplay = document.getElementById("score");
+  const gameOverText = document.getElementById("gameOver");
+
+  const lanes = [20, 130, 240]; // 3 lane positions
+  let playerLane = 1;
+  let score = 0;
+  let speed = 5;
+  let gameRunning = true;
+
+  playerCar.style.left = lanes[playerLane] + "px";
+
+  // Move Player
+  document.addEventListener("keydown", e => {
+    if (!gameRunning) return;
+
+    if (e.key === "ArrowLeft" && playerLane > 0) {
+      playerLane--;
+    }
+    if (e.key === "ArrowRight" && playerLane < 2) {
+      playerLane++;
+    }
+
+    playerCar.style.left = lanes[playerLane] + "px";
+  });
+
+  // Create multiple enemies
+  let enemies = [];
+
+  function createEnemy() {
+    const enemy = document.createElement("div");
+    enemy.classList.add("enemy");
+    let lane = Math.floor(Math.random() * 3);
+    enemy.style.left = lanes[lane] + "px";
+    enemy.style.top = "-120px";
+
+    enemy.innerHTML = `
+      <div class="body">
+        <div class="window"></div>
+        <div class="wheel left"></div>
+        <div class="wheel right"></div>
+      </div>
+    `;
+
+    gameArea.appendChild(enemy);
+    enemies.push(enemy);
+  }
+
+  setInterval(createEnemy, 1500);
+
+  function gameLoop() {
+    if (!gameRunning) return;
+
+    score++;
+    speed = 5 + Math.floor(score / 500); // increase speed
+    scoreDisplay.textContent = "Score: " + score;
+
+    enemies.forEach((enemy, index) => {
+      let top = parseInt(enemy.style.top);
+      top += speed;
+      enemy.style.top = top + "px";
+
+      if (top > 600) {
+        enemy.remove();
+        enemies.splice(index, 1);
+      }
+
+      // Collision
+      const playerRect = playerCar.getBoundingClientRect();
+      const enemyRect = enemy.getBoundingClientRect();
+
+      if (
+        playerRect.left < enemyRect.right &&
+        playerRect.right > enemyRect.left &&
+        playerRect.top < enemyRect.bottom &&
+        playerRect.bottom > enemyRect.top
+      ) {
+        gameRunning = false;
+        gameOverText.style.display = "block";
+      }
+    });
+
+    requestAnimationFrame(gameLoop);
+  }
+
+  gameLoop();
+
+  function restartGame() {
+    enemies.forEach(e => e.remove());
+    enemies = [];
+    score = 0;
+    speed = 5;
+    playerLane = 1;
+    playerCar.style.left = lanes[playerLane] + "px";
+    gameOverText.style.display = "none";
+    gameRunning = true;
+    gameLoop();
+  }
+</script>
+
+</body>
+</html>
